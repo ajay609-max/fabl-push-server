@@ -36,16 +36,15 @@ module.exports = async (req, res) => {
 
     // Push bhejo
     await admin.messaging().send({
-      token: fcmToken,
-      notification: {
-        title: 'Fast Blink',
-        body: fromUsername + ' sent you a blink',
-      },
-      data: {
-        sender: fromUsername,
-        text: messageText || '',
-      },
-    });
+  token: fcmToken,
+  data: {
+    sender: fromUsername,
+    text: messageText || '',
+  },
+  android: {
+    priority: 'high',
+  },
+});
 
     return res.status(200).json({ success: true });
   } catch (error) {
