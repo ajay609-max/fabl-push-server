@@ -17,7 +17,7 @@ module.exports = async (req, res) => {
   }
 
   try {
-    const { toUsername, fromUsername, messageText } = req.body;
+    const { toUsername, fromUsername, type, content, mediaUrl } = req.body;
 
     if (!toUsername || !fromUsername) {
       return res.status(400).json({ error: 'Missing fields' });
@@ -39,7 +39,9 @@ module.exports = async (req, res) => {
   token: fcmToken,
   data: {
     sender: fromUsername,
-    text: messageText || '',
+    type: type || 'text',
+    text: content || '',
+    mediaUrl: mediaUrl || '',
   },
   android: {
     priority: 'high',
