@@ -17,10 +17,29 @@ module.exports = async (req, res) => {
   }
 
   try {
-    const { toUsername, fromUsername, type, content, mediaUrl } = req.body;
+    const { idToken, toUsername, type, content, mediaUrl } = req.body;
 
-    if (!toUsername || !fromUsername) {
+    if (!idToken || !toUsername) {
       return res.status(400).json({ error: 'Missing fields' });
+    }
+
+    // Verify karo ki request genuinely logged-in user se aayi hai
+    let decodedToken;
+    try {
+      decodedToken = await admin.auth().verifyIdToken(idToken);
+    } catch (e) {
+      return res.status(401).json({ error: 'Invalid or expired token' });
+    }
+    const senderUid = decodedToken.uid;
+
+    // UID se real username nikalo (client se bheja hua fromUsername ab trust nahi karenge)
+    const usernameSnap = await admin.database()
+      .ref('uidToUsername/' + senderUid)
+      .once('value');
+    const fromUsername = usernameSnap.val();
+
+    if (!fromUsername) {
+      return res.status(403).json({ error: 'Sender not recognized' });
     }
 
     // Recipient ka FCM token Firebase se fetch karo
@@ -36,17 +55,17 @@ module.exports = async (req, res) => {
 
     // Push bhejo
     await admin.messaging().send({
-  token: fcmToken,
-  data: {
-    sender: fromUsername,
-    type: type || 'text',
-    text: content || '',
-    mediaUrl: mediaUrl || '',
-  },
-  android: {
-    priority: 'high',
-  },
-});
+      token: fcmToken,
+      data: {
+        sender: fromUsername,
+        type: type || 'text',
+        text: content || '',
+        mediaUrl: mediaUrl || '',
+      },
+      android: {
+        priority: 'high',
+      },
+    });
 
     return res.status(200).json({ success: true });
   } catch (error) {
